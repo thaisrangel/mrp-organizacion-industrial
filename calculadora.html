@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora MRP · Organización Industrial</title>
+<meta name="description" content="Calculadora MRP para practicar la planificación de necesidades de materiales: estructura del producto, necesidades brutas y netas y órdenes planificadas.">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c2230;--muted:#5d6475;--line:#dcdad2;--accent:#0b3c74;--accent2:#b3282d;--ok:#1f6b3a;--okbg:#e6f3ea;--warn:#8a5a00;--warnbg:#fff4d6;--soft:#eef2f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--accent);color:#fff;padding:28px 20px 24px;border-bottom:5px solid var(--accent2)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{margin:0 0 6px;font-size:26px;font-weight:600}
+header p{margin:0;opacity:.9;max-width:70ch}
+main{padding:20px}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 18px}
+h2{font-size:18px;margin:0 0 4px;font-weight:600}
+h3{font-size:16px;margin:0 0 4px;font-weight:600}
+.hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+.en p{margin:0 0 10px}
+.en ul{margin:0 0 6px;padding-left:20px}
+.tag{display:inline-block;background:var(--soft);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+.note{background:var(--warnbg);border:1px solid #e8d49a;color:#5a3d00;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}
+button:hover{background:var(--soft)}
+button.primary{background:var(--accent);color:#fff}
+button.primary:hover{background:#082d57}
+button.active{background:var(--accent);color:#fff}
+button.danger{border-color:#c9a5a7;color:var(--accent2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:2px}
+input[type=text],input[type=number],textarea{font:inherit;font-size:15px;padding:6px 8px;border:1px solid #bdbbb2;border-radius:6px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:260px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus{outline:2px solid #7aa7dc;outline-offset:0}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+.sticky{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.sticky{position:static;max-height:none}}
+.irow{display:grid;grid-template-columns:90px 72px 84px minmax(120px,1fr) 34px;gap:6px;align-items:center;margin:0 0 6px;min-width:440px}
+.irow.head{font-size:12px;color:var(--muted);font-weight:600}
+.irow button{padding:6px 0;line-height:1}
+.scroll{overflow-x:auto}
+.wk{border-collapse:collapse;font-size:14px}
+.wk th,.wk td{padding:3px 3px;border:0;text-align:center;white-space:nowrap}
+.wk th{background:none;font-size:12px;color:var(--muted)}
+.wk td.nm{text-align:left;font-weight:600;padding-right:8px}
+.wk input{width:54px;padding:5px 4px;text-align:center}
+details{margin:12px 0 0}
+summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:600}
+.err{background:#fde8e8;border:1px solid #e2b0b0;color:#7a1b1b;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.warn{background:var(--warnbg);border:1px solid #e8d49a;color:#5a3d00;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.okbox{background:var(--okbg);border:1px solid #a9d3b6;color:#14502b;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.tw{overflow-x:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th,td{padding:6px 8px;text-align:center;border-bottom:1px solid #ecebe5;white-space:nowrap}
+th{background:var(--soft);font-weight:600;font-size:13px}
+td.l,th.l{text-align:left}
+tr.rel td{background:#eaf4ec;font-weight:600;color:var(--ok)}
+tr.rel td.l{color:var(--ok)}
+td.neg,th.neg{background:var(--warnbg);color:var(--warn)}
+.item-title{font-weight:600;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.item-meta{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px;white-space:normal}
+.zero{color:#b0aea4}
+.tabs{display:flex;gap:8px;margin:0 0 14px;align-items:center;flex-wrap:wrap}
+.res h2{margin-top:6px}
+.res .blk{margin:0 0 22px}
+footer{padding:4px 20px 36px;color:var(--muted);font-size:13px}
+.treewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px}
+.treewrap svg{display:block;margin:0 auto}
+.tnode rect{fill:var(--soft);stroke:var(--accent);stroke-width:1.2}
+.tnode.root rect{fill:var(--accent)}
+.tnode text{font-size:14px;text-anchor:middle;dominant-baseline:central;fill:var(--ink);font-family:inherit}
+.tnode.root text{fill:#fff}
+.tline{stroke:#7b8499;stroke-width:1.3;fill:none}
+.lvtxt{font-size:12px;fill:var(--muted);font-family:inherit;text-anchor:start;dominant-baseline:central}
+[hidden]{display:none!important}
+@media(max-width:520px){h1{font-size:22px}main{padding:12px}section,.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Calculadora MRP</h1>
+<p>Planificación de necesidades de materiales con listas de materiales, inventario y plazos de entrega. Organización Industrial · ETSIDI · UPM.</p>
+</div></header>
+<main><div class="wrap">
+
+<section>
+<h2>Cómo se usa</h2>
+<p class="hint">1) Elige un ejercicio. 2) Lee el enunciado y escribe tus datos en la tabla de la derecha. 3) Mira "Mi resultado" y comprueba si tus órdenes coinciden con la solución. Con "Otro ejercicio" puedes introducir los datos de un enunciado distinto.</p>
+<div class="note">Herramienta de apoyo para estudiar y comprobar tus ejercicios. En los exámenes se pide el procedimiento a mano, así que úsala para verificar, no para sustituirlo. Calcula con lote por lote (se pide exactamente lo necesario).</div>
+<div class="toolbar" style="margin-bottom:0">
+<button id="btnEx1">1 · Mesas (fácil)</button>
+<button id="btnEx2">2 · S, T, U</button>
+<button id="btnEx3">3 · Kit de altavoces</button>
+<button id="btnFree">Otro ejercicio</button>
+</div>
+</section>
+
+<div class="grid">
+
+<div class="card sticky" id="left">
+<div id="leftEx">
+<h2 id="enTitle"></h2>
+<p class="hint" id="enTag"></p>
+<div id="enText" class="en"></div>
+<div id="enData"></div>
+</div>
+<div id="leftFree" hidden>
+<h2>Enunciado</h2>
+<div class="warn"><b>Solo lote por lote.</b> Esta calculadora pide exactamente lo necesario cada semana. Si tu enunciado exige lote fijo, cantidad económica de pedido (EOQ), lote periódico o stock de seguridad, el resultado no será el del enunciado.</div>
+<p class="hint">Pega o escribe aquí tu enunciado para tenerlo a la vista mientras introduces los datos. Este texto no se usa para calcular.</p>
+<textarea id="freeText" placeholder="Pega aquí tu enunciado…"></textarea>
+</div>
+</div>
+
+<div class="card" id="right">
+<h2>Tus datos</h2>
+<p class="hint">Escribe un artículo por fila. El nombre debe ser el mismo en "Artículo" y en "Componentes". Los resultados se calculan al escribir.</p>
+<div class="scroll">
+<div class="irow head"><div>Artículo</div><div>Plazo (sem.)</div><div>Inventario</div><div>Componentes</div><div></div></div>
+<div id="rows"></div>
+</div>
+<p class="hint" style="margin:6px 0 10px">Componentes: escribe <b>artículo:cantidad</b> por cada unidad de este artículo, separados por comas. Ejemplo: <code>T:1, P:4</code> significa 1 T y 4 P por unidad. Déjalo vacío si el artículo no tiene componentes.</p>
+<div class="toolbar">
+<button id="btnAdd">Añadir artículo</button>
+<button id="btnFill" hidden>Rellenar con los datos del enunciado</button>
+<button class="danger" id="btnClear">Vaciar todo</button>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px"><label for="weeks" style="margin:0">Semanas</label><input type="number" id="weeks" min="1" max="20" value="8" style="width:72px"></div>
+</div>
+<h3 style="margin-top:6px">Demanda externa por semana</h3>
+<p class="hint" style="margin:0 0 6px">Unidades pedidas por clientes (normalmente solo del producto final).</p>
+<div class="scroll" id="demGrid"></div>
+<details>
+<summary>Recepciones programadas (opcional)</summary>
+<p class="hint" style="margin:6px 0">Pedidos ya lanzados que llegan en una semana concreta. Si el enunciado no los menciona, déjalo en blanco.</p>
+<div class="scroll" id="recGrid"></div>
+</details>
+<div id="dataMsg" style="margin-top:12px"></div>
+</div>
+
+</div>
+
+<section class="res" id="resSec">
+<div class="tabs">
+<button id="tabMine" class="active">Mi resultado</button>
+<button id="tabSol">Solución</button>
+<span class="hint" id="tabHint" style="margin:0"></span>
+</div>
+<div id="resMine"></div>
+<div id="resSol" hidden></div>
+</section>
+
+<footer>Ejercicios 2 y 3 basados en Heizer, J. y Render, B. (2009). <em>Dirección de la producción y de operaciones. Decisiones tácticas</em>. Pearson Educación. Verifica siempre los resultados con tu material de la asignatura.</footer>
+</div></main>
+
+<script>
+/*ENGINE_START*/
+function parseComps(str){
+  var out=[], parts=String(str||'').split(/[,;]+/);
+  for(var i=0;i<parts.length;i++){
+    var p=parts[i].trim(); if(!p) continue;
+    var m=p.match(/^(.+?)\s*:\s*(\d+(?:[.,]\d+)?)$/);
+    if(!m) throw new Error('Componente mal escrito: "'+p+'". Usa el formato Artículo:cantidad, por ejemplo T:1, U:2.');
+    out.push({id:m[1].trim(), qty:parseFloat(m[2].replace(',','.'))});
+  }
+  return out;
+}
+function mrp(items, N){
+  var byId={}, i, j;
+  for(i=0;i<items.length;i++){
+    var id=String(items[i].id||'').trim();
+    if(!id) throw new Error('Hay un artículo sin nombre.');
+    if(byId[id]) throw new Error('El artículo "'+id+'" está repetido.');
+    byId[id]=items[i];
+  }
+  var children={}, parents={}, indeg={}, ids=Object.keys(byId);
+  ids.forEach(function(k){children[k]=[];parents[k]=[];indeg[k]=0;});
+  ids.forEach(function(k){
+    var comps=parseComps(byId[k].comps);
+    comps.forEach(function(c){
+      if(!byId[c.id]) throw new Error('El componente "'+c.id+'" de "'+k+'" no existe como artículo. Añádelo a la lista.');
+      if(c.id===k) throw new Error('"'+k+'" no puede ser componente de sí mismo.');
+      children[k].push(c); parents[c.id].push({id:k,qty:c.qty}); indeg[c.id]++;
+    });
+  });
+  var level={}, order=[], queue=[];
+  ids.forEach(function(k){level[k]=0; if(indeg[k]===0) queue.push(k);});
+  var deg=Object.assign({},indeg);
+  while(queue.length){
+    var u=queue.shift(); order.push(u);
+    children[u].forEach(function(c){
+      level[c.id]=Math.max(level[c.id],level[u]+1);
+      deg[c.id]--; if(deg[c.id]===0) queue.push(c.id);
+    });
+  }
+  if(order.length!==ids.length) throw new Error('La lista de materiales tiene un ciclo (un artículo se necesita a sí mismo).');
+  var totalLT=0; ids.forEach(function(k){totalLT+=Math.max(0,Math.round(+byId[k].lt||0));});
+  var lo=1-totalLT, W=[]; for(var t=lo;t<=N;t++) W.push(t);
+  var zero=function(){var o={}; W.forEach(function(t){o[t]=0;}); return o;};
+  var res={};
+  order.forEach(function(k){res[k]={id:k,level:level[k],gross:zero(),sched:zero(),onhand:zero(),net:zero(),receipt:zero(),release:zero(),lt:Math.max(0,Math.round(+byId[k].lt||0))};});
+  var releaseBy={}; // releases por artículo
+  order.forEach(function(k){
+    var it=byId[k], r=res[k], lt=r.lt;
+    for(var t=1;t<=N;t++){
+      r.gross[t]+=Math.max(0,+(it.demand&&it.demand[t-1])||0);
+      r.sched[t]+=Math.max(0,+(it.receipts&&it.receipts[t-1])||0);
+    }
+    parents[k].forEach(function(p){
+      W.forEach(function(t){ r.gross[t]+=res[p.id].release[t]*p.qty; });
+    });
+    var avail=Math.max(0,+it.oh||0);
+    W.forEach(function(t){
+      avail+=r.sched[t];
+      r.onhand[t]=avail;
+      var need=r.gross[t]-avail;
+      if(need>1e-9){
+        r.net[t]=need; r.receipt[t]=need; avail=0;
+        if(r.release[t-lt]===undefined) throw new Error('Plazos demasiado largos para calcular.');
+        r.release[t-lt]+=need;
+      } else { avail-=r.gross[t]; }
+    });
+  });
+  return {order:order,res:res,level:level,weeks:W,lo:lo,children:children,roots:order.filter(function(k){return parents[k].length===0;})};
+}
+/*ENGINE_END*/
+
+function blank(n){var a=[];for(var i=0;i<n;i++)a.push(0);return a;}
+function fit(a,n){a=(a||[]).slice(0,n);while(a.length<n)a.push(0);return a;}
+function mk(id,lt,oh,comps,dem){var d=blank(8);if(dem)for(var k in dem)d[k-1]=dem[k];return {id:id,lt:lt,oh:oh,comps:comps,demand:d,receipts:blank(8)};}
+var EX={
+1:{title:'Ejercicio 1 · Mesas de estudio',tag:'Nivel fácil',N:6,
+ text:['Una pequeña empresa monta mesas de estudio (M). Cada mesa lleva 1 tablero (T) y 4 patas (P).','Montar la mesa tarda 1 semana, fabricar el tablero 2 semanas y fabricar las patas 1 semana. No hay inventario de ningún artículo.','Se recibe un pedido de 30 mesas para la semana 5.'],
+ tasks:['Dibuja la estructura del producto e indica los niveles.','Calcula las necesidades brutas y netas de cada artículo.','Indica en qué semana debe lanzarse cada orden y por qué cantidad.'],
+ items:function(){return [mk('M',1,0,'T:1, P:4',{5:30}),mk('T',2,0,''),mk('P',1,0,'')];}},
+2:{title:'Ejercicio 2 · Submontaje S',tag:'Nivel medio',N:8,
+ text:['La demanda del submontaje S es de 100 unidades en la semana 7. Cada unidad de S necesita 1 unidad de T y 2 de U. Cada T necesita 1 unidad de V, 2 de W y 1 de X. Cada U requiere 2 unidades de Y y 3 de Z.','La empresa fabrica todos los artículos. Plazos de fabricación: S 2 semanas, T 1, U 2, V 2, W 3, X 1, Y 2 y Z 1.'],
+ tasks:['Construye la estructura del producto. Identifica todos los niveles, padres y componentes.','Con el inventario disponible de la tabla, construye el plan de necesidades netas de materiales.'],
+ items:function(){return [mk('S',2,20,'T:1, U:2',{7:100}),mk('T',1,20,'V:1, W:2, X:1'),mk('U',2,40,'Y:2, Z:3'),mk('V',2,30,''),mk('W',3,30,''),mk('X',1,25,''),mk('Y',2,240,''),mk('Z',1,40,'')];}},
+3:{title:'Ejercicio 3 · Kit de altavoces',tag:'Ejemplo del libro de Heizer et al. · nivel avanzado: componentes compartidos',N:8,
+ text:['Speaker Kits, Inc. empaqueta componentes de equipos de alta fidelidad para pedidos por correo. Su mejor kit, el "Awesome" (A), incluye 2 kits de altavoz estándar de 12 pulgadas (B) y 3 kits de altavoz con dispositivo de amplificación (C).','Cada B consta de 2 altavoces (D) y 2 cajas de envío con su kit de instalación (E). Cada C tiene 2 altavoces con amplificador (F) y 2 kits de instalación (E). Cada F incluye 2 altavoces (D) y 1 dispositivo de amplificación (G).','Se recibe un pedido de 50 kits Awesome para la semana 8.'],
+ tasks:['Dibuja la estructura del producto con sus niveles. Fíjate en los artículos que aparecen más de una vez.','Calcula el plan de necesidades netas con el inventario y los plazos de la tabla, y las órdenes de lanzamiento.'],
+ items:function(){return [mk('A',1,10,'B:2, C:3',{8:50}),mk('B',2,15,'D:2, E:2'),mk('C',1,20,'F:2, E:2'),mk('E',2,10,''),mk('F',3,5,'D:2, G:1'),mk('G',2,0,''),mk('D',1,10,'')];}}
+};
+
+var state={N:8,items:[]}, cur=null, store={}, view='mine', freeText='';
+
+function el(tag,attrs,text){var e=document.createElement(tag);if(attrs)for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;return e;}
+function $(id){return document.getElementById(id);}
+function blankItem(){return {id:'',lt:'',oh:'',comps:'',demand:blank(state.N),receipts:blank(state.N)};}
+function isEx(){return cur!=='free';}
+function isEmptyItem(it){
+  return !String(it.id||'').trim()&&!String(it.comps||'').trim()&&!(+it.lt)&&!(+it.oh)&&
+    !it.demand.some(function(x){return x>0;})&&!it.receipts.some(function(x){return x>0;});
+}
+
+function select(key){
+  if(cur!==null){store[cur]={N:state.N,items:state.items};if(cur==='free')freeText=$('freeText').value;}
+  cur=key;
+  if(store[key]){state.N=store[key].N;state.items=store[key].items;}
+  else{state.N=(key==='free')?8:EX[key].N;state.items=[blankItem()];}
+  view='mine';
+  renderAll();
+}
+function renderAll(){
+  ['1','2','3','free'].forEach(function(k){
+    var b=$(k==='free'?'btnFree':'btnEx'+k);
+    b.className=(String(cur)===k)?'primary':'';
+  });
+  $('leftEx').hidden=!isEx();$('leftFree').hidden=isEx();
+  if(isEx())showEnun(cur);else $('freeText').value=freeText;
+  $('btnFill').hidden=!isEx();
+  $('tabSol').disabled=!isEx();
+  $('weeks').value=state.N;
+  buildRows();buildGrids();calc();setView('mine');
+}
+function showEnun(n){
+  var e=EX[n];
+  $('enTitle').textContent=e.title;
+  $('enTag').innerHTML='';$('enTag').appendChild(el('span',{'class':'tag'},e.tag));
+  var t=$('enText');t.innerHTML='';
+  e.text.forEach(function(x){t.appendChild(el('p',null,x));});
+  t.appendChild(el('p',{'style':'font-weight:600;margin-bottom:4px'},'Se pide:'));
+  var ul=el('ul');e.tasks.forEach(function(x){ul.appendChild(el('li',null,x));});t.appendChild(ul);
+  var d=$('enData');d.innerHTML='';
+  d.appendChild(el('p',{'style':'font-weight:600;margin:10px 0 4px'},'Datos de los artículos'));
+  var tw=el('div',{'class':'tw'}),tb=el('table',{'style':'min-width:0'}),th=el('thead'),tr=el('tr');
+  ['Artículo','Plazo (semanas)','Inventario disponible'].forEach(function(h){tr.appendChild(el('th',null,h));});th.appendChild(tr);tb.appendChild(th);
+  var body=el('tbody');e.items().forEach(function(it){var r=el('tr');[it.id,String(it.lt),String(it.oh)].forEach(function(v){r.appendChild(el('td',null,v));});body.appendChild(r);});
+  tb.appendChild(body);tw.appendChild(tb);d.appendChild(tw);
+}
+
+function txtInput(val,ph,cb,maxlen,onchange){
+  var i=el('input',{type:'text',placeholder:ph||''});if(maxlen)i.setAttribute('maxlength',maxlen);
+  i.value=val;i.addEventListener('input',function(){cb(i.value);calc();});
+  if(onchange)i.addEventListener('change',onchange);return i;
+}
+function numInput(val,cb,w){
+  var i=el('input',{type:'number',min:'0',step:'any',placeholder:'0'});if(w)i.style.width=w;
+  i.value=(val===''||val===0||val===undefined)?'':val;
+  i.addEventListener('input',function(){cb(i.value===''?0:parseFloat(i.value));calc();});return i;
+}
+function buildRows(){
+  var box=$('rows');box.innerHTML='';
+  state.items.forEach(function(it,idx){
+    var r=el('div',{'class':'irow'});
+    var d=el('div');d.appendChild(txtInput(it.id,'Ej.: M',function(v){it.id=v;},20,buildGrids));r.appendChild(d);
+    d=el('div');var lt=numInput(it.lt,function(v){it.lt=v;});d.appendChild(lt);r.appendChild(d);
+    d=el('div');d.appendChild(numInput(it.oh,function(v){it.oh=v;}));r.appendChild(d);
+    d=el('div');d.appendChild(txtInput(it.comps,'Ej.: T:1, P:4',function(v){it.comps=v;}));r.appendChild(d);
+    var del=el('button',{'class':'danger',type:'button','aria-label':'Eliminar artículo',title:'Eliminar'},'×');
+    del.addEventListener('click',function(){state.items.splice(idx,1);if(!state.items.length)state.items.push(blankItem());buildRows();buildGrids();calc();});
+    r.appendChild(del);box.appendChild(r);
+  });
+}
+function grid(key){
+  var t=el('table',{'class':'wk'}),h=el('thead'),hr=el('tr');hr.appendChild(el('th',null,''));
+  for(var w=1;w<=state.N;w++)hr.appendChild(el('th',null,'S'+w));h.appendChild(hr);t.appendChild(h);
+  var b=el('tbody');
+  state.items.forEach(function(it){
+    it[key]=fit(it[key],state.N);
+    var r=el('tr');r.appendChild(el('td',{'class':'nm'},String(it.id||'').trim()||'(sin nombre)'));
+    it[key].forEach(function(v,i){var td=el('td');td.appendChild(numInput(v,function(x){it[key][i]=x;}));r.appendChild(td);});
+    b.appendChild(r);
+  });
+  t.appendChild(b);return t;
+}
+function buildGrids(){
+  state.items.forEach(function(it){it.demand=fit(it.demand,state.N);it.receipts=fit(it.receipts,state.N);});
+  var a=$('demGrid'),b=$('recGrid');a.innerHTML='';b.innerHTML='';
+  a.appendChild(grid('demand'));b.appendChild(grid('receipts'));
+}
+
+function fmt(v){var r=Math.round(v*100)/100;return r===0?'·':String(r).replace('.',',');}
+function tbl(rows,cols){
+  var tw=el('div',{'class':'tw'});var t=el('table');var thead=el('thead');var tr=el('tr');
+  tr.appendChild(el('th',{'class':'l'},''));
+  cols.forEach(function(c){tr.appendChild(el('th',{'class':c<1?'neg':''},'S'+c));});
+  thead.appendChild(tr);t.appendChild(thead);var tb=el('tbody');
+  rows.forEach(function(r){var row=el('tr',{'class':r.cls||''});row.appendChild(el('td',{'class':'l'},r.label));
+    cols.forEach(function(c){var v=r.vals[c];row.appendChild(el('td',{'class':(c<1?'neg ':'')+(v?'':'zero')},fmt(v||0)));});tb.appendChild(row);});
+  t.appendChild(tb);tw.appendChild(t);return tw;
+}
+function drawTree(host,out){
+  var NS='http://www.w3.org/2000/svg',W=62,H=30,GX=18,GY=46,LM=66,TOP=10;
+  var counter=0,count=0,maxD=0,tooBig=false,depthsOf={};
+  function build(id,qty,depth){
+    count++; if(count>250){tooBig=true;}
+    maxD=Math.max(maxD,depth); (depthsOf[id]=depthsOf[id]||{})[depth]=1;
+    var n={id:id,qty:qty,depth:depth,kids:[]};
+    if(!tooBig) out.children[id].forEach(function(c){n.kids.push(build(c.id,c.qty,depth+1));});
+    return n;
+  }
+  function place(n){
+    if(!n.kids.length){n.x=counter*(W+GX)+W/2;counter++;return;}
+    n.kids.forEach(place);
+    n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2;
+  }
+  var trees=out.roots.map(function(r){return build(r,null,0);});
+  if(tooBig){host.appendChild(el('p',{'class':'hint'},'La estructura es demasiado grande para dibujarla.'));return;}
+  trees.forEach(place);
+  var width=LM+counter*(W+GX)+4,height=TOP+(maxD+1)*(H+GY)-GY+TOP;
+  var svg=document.createElementNS(NS,'svg');svg.setAttribute('width',width);svg.setAttribute('height',height);svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','Estructura del producto por niveles');
+  function mkn(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e;}
+  for(var d=0;d<=maxD;d++){
+    var y=TOP+d*(H+GY);
+    var tx=mkn('text',{x:2,y:y+H/2,'class':'lvtxt'});tx.textContent='Nivel '+d;svg.appendChild(tx);
+  }
+  function lineTo(p,c){
+    var x1=LM+p.x,y1=TOP+p.depth*(H+GY)+H,x2=LM+c.x,y2=TOP+c.depth*(H+GY),ym=(y1+y2)/2;
+    svg.appendChild(mkn('path',{d:'M'+x1+' '+y1+' V'+ym+' H'+x2+' V'+y2,'class':'tline'}));
+  }
+  function draw(n){n.kids.forEach(function(k){lineTo(n,k);draw(k);});}
+  trees.forEach(draw);
+  function node(n){
+    var x=LM+n.x-W/2,y=TOP+n.depth*(H+GY);
+    var g=mkn('g',{'class':'tnode'+(n.depth===0?' root':'')});
+    g.appendChild(mkn('rect',{x:x,y:y,width:W,height:H,rx:6}));
+    var t=mkn('text',{x:x+W/2,y:y+H/2});t.textContent=n.id+(n.qty!==null?'('+String(Math.round(n.qty*100)/100).replace('.',',')+')':'');g.appendChild(t);
+    svg.appendChild(g);n.kids.forEach(node);
+  }
+  trees.forEach(node);
+  var wrap=el('div',{'class':'treewrap'});wrap.appendChild(svg);host.appendChild(wrap);
+  var multi=Object.keys(depthsOf).filter(function(k){return Object.keys(depthsOf[k]).length>1;});
+  if(multi.length){
+    var txt=multi.map(function(k){var ds=Object.keys(depthsOf[k]).map(Number).sort();return k+' aparece en los niveles '+ds.join(' y ')+' y se codifica en el nivel '+ds[ds.length-1];}).join('. ')+'. Se usa el nivel más bajo (el de número mayor) para calcular.';
+    host.appendChild(el('p',{'class':'hint','style':'margin:10px 0 0'},txt));
+  }
+}
+function releases(out){
+  var l=[];
+  out.order.forEach(function(k){out.weeks.forEach(function(t){var q=out.res[k].release[t];if(q>1e-9)l.push({id:k,t:t,q:q,rec:t+out.res[k].lt});});});
+  l.sort(function(a,b){return a.t-b.t||(a.id<b.id?-1:1);});
+  return l;
+}
+function block(host,title,hint){
+  var b=el('div',{'class':'blk'});b.appendChild(el('h2',null,title));if(hint)b.appendChild(el('p',{'class':'hint'},hint));host.appendChild(b);return b;
+}
+function renderResult(host,items,N,withMsgs){
+  host.innerHTML='';
+  var out=mrp(items,N);
+  var b1=block(host,'Estructura del producto','Entre paréntesis, las unidades de cada componente por unidad de su padre. El nivel 0 es el producto final.');
+  drawTree(b1,out);
+  var b2=block(host,'Plan de necesidades de materiales','Las órdenes se lanzan con el plazo de entrega de antelación a su recepción.');
+  var hasDemand=items.some(function(it){return (it.demand||[]).some(function(x){return x>0;});});
+  if(withMsgs&&!hasDemand)b2.appendChild(el('div',{'class':'warn'},'No hay demanda externa. Escribe unidades en alguna semana del producto final.'));
+  var early=[];
+  out.order.forEach(function(k){var r=out.res[k];out.weeks.forEach(function(t){if(t<1&&r.release[t]>0)early.push(k);});});
+  if(early.length)b2.appendChild(el('div',{'class':'warn'},'Hay órdenes que deberían lanzarse antes de la semana 1 (columnas en amarillo). Con estos plazos la fecha pedida no es viable: retrasa la entrega o reduce plazos.'));
+  var cols=out.weeks.filter(function(t){
+    if(t>=1)return true;
+    return out.order.some(function(k){var r=out.res[k];return r.gross[t]||r.net[t]||r.release[t]||r.receipt[t];});
+  });
+  var byId={},pars={};
+  items.forEach(function(it){byId[String(it.id).trim()]=it;});
+  out.order.forEach(function(k){pars[k]=[];});
+  out.order.forEach(function(k){out.children[k].forEach(function(c){pars[c.id].push({id:k,qty:c.qty});});});
+  var qf=function(q){return String(Math.round(q*100)/100).replace('.',',');};
+  out.order.forEach(function(k){
+    var r=out.res[k],wrap=el('div');
+    var it=byId[k]||{},parts=[];
+    pars[k].forEach(function(p){parts.push(qf(p.qty)+' × lanzamientos de '+p.id);});
+    if((it.demand||[]).some(function(x){return x>0;}))parts.unshift('demanda externa');
+    var meta='Plazo: '+r.lt+(r.lt===1?' semana':' semanas')+' · Inventario inicial: '+qf(Math.max(0,+it.oh||0))+' · Necesidad bruta = '+(parts.length?parts.join(' + '):'0');
+    var ti=el('div',{'class':'item-title'},'Artículo '+k+' · nivel '+r.level);
+    ti.appendChild(el('span',{'class':'item-meta'},meta));
+    wrap.appendChild(ti);
+    var onh={};cols.forEach(function(t){onh[t]=r.gross[t]>0?r.onhand[t]:0;});
+    var rows=[{label:'Necesidades brutas',vals:r.gross},{label:'Recepciones programadas',vals:r.sched},{label:'Disponible',vals:onh},{label:'Necesidades netas',vals:r.net},{label:'Recepción de orden',vals:r.receipt},{label:'Lanzamiento de orden',vals:r.release,cls:'rel'}];
+    if(!cols.some(function(t){return r.sched[t]>0;}))rows.splice(1,1);
+    wrap.appendChild(tbl(rows,cols));b2.appendChild(wrap);
+  });
+  var b3=block(host,'Órdenes a lanzar');
+  var list=releases(out);
+  if(!list.length){b3.appendChild(el('p',{'class':'hint'},'Todavía no hay órdenes que lanzar.'));}
+  else{
+    var tw=el('div',{'class':'tw'}),t=el('table'),th=el('thead'),trh=el('tr');
+    ['Semana de lanzamiento','Artículo','Cantidad','Semana de recepción'].forEach(function(h){trh.appendChild(el('th',null,h));});th.appendChild(trh);t.appendChild(th);
+    var tb=el('tbody');
+    list.forEach(function(o){var tr=el('tr');[o.t<1?('S'+o.t+' (antes de empezar)'):('S'+o.t),o.id,fmt(o.q),'S'+o.rec].forEach(function(v,i){tr.appendChild(el('td',{'class':(i===0&&o.t<1)?'neg':''},v));});tb.appendChild(tr);});
+    t.appendChild(tb);tw.appendChild(t);b3.appendChild(tw);
+  }
+  return {out:out,list:list};
+}
+function compare(mine,ref){
+  var key=function(o){return o.id+'|'+o.t+'|'+Math.round(o.q*100)/100;};
+  var a=mine.map(key).sort(),b=ref.map(key).sort();
+  if(a.length===b.length&&a.every(function(x,i){return x===b[i];}))return {ok:true,bad:[]};
+  var sa={},sb={},bad={};
+  a.forEach(function(x){sa[x]=1;});b.forEach(function(x){sb[x]=1;});
+  a.forEach(function(x){if(!sb[x])bad[x.split('|')[0]]=1;});
+  b.forEach(function(x){if(!sa[x])bad[x.split('|')[0]]=1;});
+  return {ok:false,bad:Object.keys(bad)};
+}
+
+function calc(){
+  var host=$('resMine'),msg=$('dataMsg');
+  msg.innerHTML='';host.innerHTML='';
+  var items=state.items.filter(function(it){return !isEmptyItem(it);});
+  if(!items.length){host.appendChild(el('p',{'class':'hint'},'Escribe tus datos en la tabla de arriba y aquí aparecerán la estructura del producto, el plan de necesidades y las órdenes a lanzar.'));return;}
+  var r;
+  try{r=renderResult(host,items,state.N,true);}
+  catch(e){
+    msg.appendChild(el('div',{'class':'err'},e.message));
+    host.innerHTML='';host.appendChild(el('p',{'class':'hint'},'Corrige el error indicado bajo la tabla de datos para ver los resultados.'));return;
+  }
+  if(isEx()){
+    var ref=mrp(EX[cur].items(),EX[cur].N);
+    var c=compare(r.list,releases(ref));
+    var box=c.ok?el('div',{'class':'okbox'},'✔ Tus órdenes de lanzamiento coinciden con la solución.')
+      :el('div',{'class':'warn'},'Tus órdenes todavía no coinciden con la solución'+(c.bad.length?'. Revisa estos artículos: '+c.bad.join(', ')+'.':'.')+' Comprueba nombres, plazos, inventarios, componentes y la demanda.');
+    host.insertBefore(box,host.firstChild);
+  }
+}
+function renderSol(){
+  var host=$('resSol');host.innerHTML='';
+  if(!isEx())return;
+  host.appendChild(el('div',{'class':'note'},'Solución del '+EX[cur].title.split(' · ')[0].toLowerCase()+' con los datos del enunciado. Intenta resolverlo antes de mirarla.'));
+  var d=el('div');host.appendChild(d);
+  renderResult(d,EX[cur].items().map(function(it){it.demand=fit(it.demand,EX[cur].N);it.receipts=fit(it.receipts,EX[cur].N);return it;}),EX[cur].N,false);
+}
+function setView(v){
+  view=v;
+  $('tabMine').className=v==='mine'?'active':'';
+  $('tabSol').className=v==='sol'?'active':'';
+  $('resMine').hidden=v!=='mine';$('resSol').hidden=v!=='sol';
+  $('tabHint').textContent=isEx()?'':'En "Otro ejercicio" no hay solución de referencia.';
+  if(v==='sol')renderSol();
+}
+
+$('btnEx1').addEventListener('click',function(){select('1');});
+$('btnEx2').addEventListener('click',function(){select('2');});
+$('btnEx3').addEventListener('click',function(){select('3');});
+$('btnFree').addEventListener('click',function(){select('free');});
+$('tabMine').addEventListener('click',function(){setView('mine');});
+$('tabSol').addEventListener('click',function(){if(isEx())setView('sol');});
+$('btnAdd').addEventListener('click',function(){state.items.push(blankItem());buildRows();buildGrids();calc();});
+$('btnFill').addEventListener('click',function(){
+  if(!isEx())return;
+  state.N=EX[cur].N;state.items=EX[cur].items();
+  state.items.forEach(function(it){it.demand=fit(it.demand,state.N);it.receipts=fit(it.receipts,state.N);});
+  $('weeks').value=state.N;buildRows();buildGrids();calc();
+});
+$('btnClear').addEventListener('click',function(){state.items=[blankItem()];buildRows();buildGrids();calc();});
+$('weeks').addEventListener('change',function(){var n=parseInt(this.value,10);if(!(n>=1))n=8;if(n>20)n=20;this.value=n;state.N=n;buildGrids();calc();});
+select('1');
+</script>
+</body>
+</html>
